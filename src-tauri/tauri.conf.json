@@ -1,0 +1,38 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Meeting Translator",
+  "version": "0.1.0",
+  "identifier": "com.techtus.meeting-translator",
+  "build": {
+    "beforeDevCommand": "python3 -m http.server 1420 --directory src",
+    "frontendDist": "../src",
+    "devUrl": "http://localhost:1420"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Meeting Translator",
+        "width": 880,
+        "height": 360,
+        "minWidth": 480,
+        "minHeight": 200,
+        "alwaysOnTop": true,
+        "decorations": true,
+        "transparent": false,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "resources": ["../scripts"],
+    "icon": ["icons/icon.png"]
+  }
+}

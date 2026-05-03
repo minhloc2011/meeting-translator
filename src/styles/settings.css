@@ -1,0 +1,269 @@
+#settings-root {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 10;
+  width: 420px;
+  max-width: 100vw;
+  height: 100vh;
+  overflow: auto;
+  overflow-x: hidden;
+  background: var(--mt-bg);
+  box-shadow: -16px 0 40px rgba(15, 23, 42, 0.12);
+}
+
+body[data-preview="settings"] #settings-root {
+  left: 0;
+  width: 100vw;
+  background: var(--mt-bg);
+  box-shadow: none;
+}
+
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 420px;
+  min-height: 100vh;
+  padding: 24px;
+  overflow: hidden;
+}
+
+.settings-header {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+}
+
+.settings-header > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.settings-header h1 {
+  margin: 0 0 6px;
+  color: var(--mt-ink);
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.settings-header p {
+  margin: 0;
+  color: var(--mt-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.settings-header button {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--mt-border);
+  border-radius: 8px;
+  background: var(--mt-surface);
+  color: var(--mt-muted);
+}
+
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--mt-border);
+  border-radius: 8px;
+  background: var(--mt-surface);
+}
+
+.settings-card h2 {
+  margin: 0;
+  color: var(--mt-ink);
+  font-size: 14px;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  height: 42px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #f1f5f9;
+}
+
+.segmented label {
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--mt-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.segmented label.active {
+  background: var(--mt-primary);
+  color: #ffffff;
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+}
+
+.card-row,
+.field-row,
+.input-row,
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.warn-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mt-warning);
+}
+
+.check-badge {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--mt-primary-soft);
+  color: var(--mt-primary);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.preflight-card {
+  border-color: var(--mt-primary-soft);
+}
+
+.info-card {
+  border-color: var(--mt-primary-soft);
+  background: #f8fffe;
+}
+
+.preflight-card p {
+  margin: 0;
+  color: var(--mt-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.info-card p {
+  margin: 0;
+  color: var(--mt-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.autosave-badge {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--mt-primary-soft);
+  color: var(--mt-primary);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.field-row,
+.input-row {
+  min-height: 42px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--mt-border-strong);
+  border-radius: 8px;
+  background: var(--mt-surface-soft);
+  overflow: hidden;
+}
+
+.field-row.teal {
+  border-color: var(--mt-primary-soft);
+  background: #f0fdfa;
+}
+
+.field-row span,
+.input-row span {
+  min-width: 88px;
+  color: var(--mt-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.field-row select,
+.input-row input {
+  min-width: 0;
+  width: 100%;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--mt-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.privacy-btn {
+  height: 34px;
+  border: 1px solid var(--mt-accent-line);
+  border-radius: 8px;
+  background: var(--mt-accent-soft);
+  color: var(--mt-accent);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.checkbox-row {
+  color: var(--mt-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.glossary-card pre {
+  margin: 0;
+  white-space: pre-wrap;
+  color: var(--mt-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.settings-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.settings-footer-note {
+  grid-column: 1 / -1;
+  color: var(--mt-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.settings-footer button {
+  height: 42px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.settings-footer .secondary {
+  border: 1px solid var(--mt-border-strong);
+  background: var(--mt-surface);
+  color: var(--mt-ink);
+}
+
+.settings-footer .primary {
+  border: 0;
+  background: var(--mt-accent);
+  color: #ffffff;
+}

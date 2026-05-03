@@ -1,0 +1,27 @@
+:root {
+  --mt-bg: #f0fdfa;
+  --mt-surface: #ffffff;
+  --mt-surface-soft: #f8fafc;
+  --mt-border: #e2e8f0;
+  --mt-border-strong: #cbd5e1;
+  --mt-ink: #134e4a;
+  --mt-dark: #0f172a;
+  --mt-dark-panel: rgba(17, 24, 39, 0.9);
+  --mt-dark-panel-solid: #111827;
+  --mt-dark-line: #334155;
+  --mt-muted: #64748b;
+  --mt-muted-dark: #94a3b8;
+  --mt-primary: #0d9488;
+  --mt-primary-soft: #ccfbf1;
+  --mt-primary-line: rgba(94, 234, 212, 0.4);
+  --mt-accent: #f97316;
+  --mt-accent-soft: #fff7ed;
+  --mt-accent-line: #fed7aa;
+  --mt-warning: #f59e0b;
+  --mt-local: #fdba74;
+  --mt-success: #22c55e;
+
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-jp: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}

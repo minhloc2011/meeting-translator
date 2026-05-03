@@ -1,0 +1,3 @@
+{"type":"configure","settings":{"asr_engine":"kotoba_whisper","translation":"llm_gateway","gateway":{"base_url":"http://127.0.0.1:9/api/v1","model":"dummy","timeout_ms":100},"gemma":{}}}
+{"type":"audio","pcm_b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="}
+{"type":"shutdown"}

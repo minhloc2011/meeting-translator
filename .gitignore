@@ -1,0 +1,33 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Node dependencies
+node_modules/
+
+# Python virtual environment and test cache
+.venv/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+.coverage
+htmlcov/
+coverage/
+.mypy_cache/
+.ruff_cache/
+
+# Tauri / Rust build artifacts
+src-tauri/target/
+target/
+
+# Local editor / OS files
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# Docs unnerssary files
+docs/llm-configs.md
+
+.claude/
