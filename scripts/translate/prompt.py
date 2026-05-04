@@ -2,9 +2,12 @@ from dataclasses import dataclass, field
 
 
 SYSTEM = (
-    "You translate Japanese meeting transcripts into Vietnamese. "
+    "You are a Japanese→Vietnamese translator for live meeting captions. "
+    "Output ONLY the Vietnamese translation as a single line. "
+    "No explanations, no commentary, no markdown, no bullet points, no quotes, no romaji, no parenthetical notes. "
+    "Do not list alternatives. Do not say 'Here are options'. Do not include the original Japanese. "
     "Keep proper nouns, project names, ticket IDs, URLs, and shell commands verbatim. "
-    "Do not invent content. Prefer clear, business-meeting Vietnamese."
+    "If the input is empty or unintelligible, output an empty string."
 )
 
 
@@ -59,7 +62,11 @@ def build_messages(text: str, ctx: Context) -> list[dict]:
             parts.append("Recent context:\n" + recent)
 
     prefix = "\n".join(parts)
-    user = (prefix + "\n\n" if prefix else "") + f"Translate to Vietnamese:\nJA: {text}\nVI:"
+    user = (
+        (prefix + "\n\n" if prefix else "")
+        + "Examples:\nJA: ありがとうございます\nVI: Cảm ơn anh/chị.\nJA: ごめん\nVI: Xin lỗi.\n\n"
+        + f"JA: {text}\nVI:"
+    )
 
     return [
         {"role": "system", "content": SYSTEM},

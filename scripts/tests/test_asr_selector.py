@@ -56,3 +56,41 @@ def test_asr_health_reports_unknown_engine():
 
     assert result["ok"] is False
     assert "unknown ASR engine" in result["message"]
+
+
+def test_kotoba_uses_window_and_stride_from_settings(monkeypatch):
+    captured = {}
+
+    def fake_init(self, **kwargs):
+        captured.update(kwargs)
+
+    monkeypatch.setattr("asr.kotoba_whisper.KotobaWhisperAsr.__init__", fake_init)
+    settings = {
+        "asr": {
+            "window_ms": 5000,
+            "stride_ms": 1500,
+        }
+    }
+
+    KotobaWhisperAsr.from_settings(settings)
+    assert captured["window_ms"] == 5000
+    assert captured["stride_ms"] == 1500
+
+
+def test_whisper_turbo_uses_window_and_stride_from_settings(monkeypatch):
+    captured = {}
+
+    def fake_init(self, **kwargs):
+        captured.update(kwargs)
+
+    monkeypatch.setattr("asr.whisper_turbo.WhisperTurboAsr.__init__", fake_init)
+    settings = {
+        "asr": {
+            "window_ms": 4000,
+            "stride_ms": 1200,
+        }
+    }
+
+    WhisperTurboAsr.from_settings(settings)
+    assert captured["window_ms"] == 4000
+    assert captured["stride_ms"] == 1200

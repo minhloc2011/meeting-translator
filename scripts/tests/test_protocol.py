@@ -30,3 +30,21 @@ def test_configure_then_shutdown_emits_ready_and_status():
         event["type"] == "status" and event["message"] == "ready"
         for event in events
     )
+
+
+def test_pipeline_emits_new_protocol_when_audio_triggers_decode():
+    from local_pipeline import emit_utterance_events
+
+    captured = []
+    emit_utterance_events(
+        [
+            {
+                "type": "utterance_started",
+                "utterance_id": "u_1",
+                "started_at_ms": 0,
+            }
+        ],
+        emit=captured.append,
+    )
+    assert captured[0]["type"] == "utterance_started"
+    assert captured[0]["utterance_id"] == "u_1"

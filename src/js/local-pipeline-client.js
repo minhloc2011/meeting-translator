@@ -34,45 +34,66 @@ export class LocalPipelineClient extends EventTarget {
   }
 
   #emitPreviewEvents() {
+    const uid = "u_preview";
     setTimeout(() => {
       if (!this.started) return;
       this.dispatchEvent(
-        new CustomEvent("partial", {
+        new CustomEvent("utterance_started", {
           detail: {
-            original: "リリース前にAPI仕様をもう一度確認したいです…",
-            speaker: "Sato",
-            timing: { asr_ms: 420 },
+            utterance_id: uid,
+            started_at_ms: Date.now(),
           },
         }),
       );
-    }, 450);
+    }, 200);
 
     setTimeout(() => {
       if (!this.started) return;
       this.dispatchEvent(
-        new CustomEvent("result", {
+        new CustomEvent("transcript_updated", {
           detail: {
-            original: "リリース前にAPI仕様をもう一度確認したいです。ゲートウェイのタイムアウト対応案を今日中に送ってください。",
-            speaker: "Sato",
-            timing: { asr_ms: 960 },
+            utterance_id: uid,
+            revision: 1,
+            text: "リリース前にAPI仕様を",
           },
         }),
       );
-    }, 900);
+    }, 500);
 
     setTimeout(() => {
       if (!this.started) return;
       this.dispatchEvent(
-        new CustomEvent("translated", {
+        new CustomEvent("transcript_updated", {
           detail: {
-            original: "リリース前にAPI仕様をもう一度確認したいです。ゲートウェイのタイムアウト対応案を今日中に送ってください。",
-            translation:
-              "Khách hàng muốn xác nhận lại đặc tả API trước khi chốt lịch release. Họ đề nghị mình gửi phương án xử lý timeout gateway trong hôm nay.",
+            utterance_id: uid,
+            revision: 2,
+            text: "リリース前にAPI仕様をもう一度確認したいです。ゲートウェイのタイムアウト対応案を今日中に送ってください。",
+          },
+        }),
+      );
+    }, 1000);
+
+    setTimeout(() => {
+      if (!this.started) return;
+      this.dispatchEvent(
+        new CustomEvent("translation_updated", {
+          detail: {
+            utterance_id: uid,
+            revision: 1,
+            text: "Khách hàng muốn xác nhận lại đặc tả API trước khi chốt lịch release.",
             engine: "gateway",
-            timing: { translate_ms: 1240 },
           },
         }),
       );
     }, 1450);
+
+    setTimeout(() => {
+      if (!this.started) return;
+      this.dispatchEvent(
+        new CustomEvent("utterance_finalized", {
+          detail: { utterance_id: uid },
+        }),
+      );
+    }, 1700);
   }
 }

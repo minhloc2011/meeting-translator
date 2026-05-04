@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Iterator, Protocol
+from typing import Iterator, Literal, Protocol
 
 import numpy as np
 
@@ -21,16 +21,43 @@ def pcm_bytes_to_float32(pcm: bytes) -> np.ndarray:
 
 
 class FrameBuffer:
-    """Accumulate audio until there is enough context for ASR inference."""
+    """Accumulate audio until there is enough context for ASR inference.
 
-    def __init__(self, window_ms: int = 1500, sample_rate: int = 16_000):
+    Two modes:
+      - "halfwindow" (legacy): emit when window_ms is full, drop first half.
+      - "ring": emit the last window_ms of audio every stride_ms.
+    """
+
+    def __init__(
+        self,
+        window_ms: int = 1500,
+        sample_rate: int = 16_000,
+        *,
+        stride_ms: int | None = None,
+        mode: Literal["halfwindow", "ring"] = "halfwindow",
+    ):
         self.window = int(sample_rate * window_ms / 1000)
+        self.sample_rate = sample_rate
+        self.mode = mode
+        self.stride = int(sample_rate * (stride_ms or window_ms) / 1000)
         self.buf = np.zeros(0, dtype=np.float32)
+        self._samples_since_last_emit = 0
 
     def push(self, pcm: bytes) -> np.ndarray | None:
-        self.buf = np.concatenate([self.buf, pcm_bytes_to_float32(pcm)])
-        if len(self.buf) >= self.window:
-            out = self.buf[: self.window]
-            self.buf = self.buf[self.window // 2 :]
-            return out
+        chunk = pcm_bytes_to_float32(pcm)
+        self.buf = np.concatenate([self.buf, chunk])
+
+        if self.mode == "halfwindow":
+            if len(self.buf) >= self.window:
+                out = self.buf[: self.window]
+                self.buf = self.buf[self.window // 2 :]
+                return out
+            return None
+
+        self._samples_since_last_emit += len(chunk)
+        if len(self.buf) > self.window:
+            self.buf = self.buf[-self.window :]
+        if len(self.buf) >= self.window and self._samples_since_last_emit >= self.stride:
+            self._samples_since_last_emit = 0
+            return self.buf.copy()
         return None

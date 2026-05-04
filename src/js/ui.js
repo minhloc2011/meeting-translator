@@ -2,7 +2,7 @@ export class TranscriptUI {
   constructor(root) {
     this.root = root;
     this.segments = [];
-    this.maxSegments = 3;
+    this.maxSegments = Infinity;
     this.showOriginal = true;
     this.status = "Ready";
     this.running = false;
@@ -11,7 +11,8 @@ export class TranscriptUI {
   }
 
   applySettings(settings) {
-    this.maxSegments = settings?.display?.max_visible_segments ?? 3;
+    const limit = settings?.display?.max_visible_segments;
+    this.maxSegments = !limit || limit <= 0 ? Infinity : limit;
     this.showOriginal = settings?.display?.show_original ?? true;
     this.render();
   }
@@ -37,35 +38,61 @@ export class TranscriptUI {
     this.render();
   }
 
-  pushPartial(segment) {
-    const live = this.segments.findLast((item) => item.live);
-    if (live) {
-      Object.assign(live, normalizeSegment(segment, { stage: "asr", live: true, pending: true }));
-    } else {
-      this.segments.push(normalizeSegment(segment, { stage: "asr", live: true, pending: true }));
-    }
+  applyUtteranceStarted({ utterance_id, started_at_ms }) {
+    const existing = this.segments.find((segment) => segment.id === utterance_id);
+    if (existing) return;
+
+    const time = new Date(started_at_ms).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    this.segments.push({
+      id: utterance_id,
+      time,
+      started_at_ms,
+      original: "",
+      translation: "",
+      revision: 0,
+      translation_revision: 0,
+      pending: true,
+      live: true,
+      finalized: false,
+      speaker: null,
+      engineTag: null,
+      fallback: null,
+      timing: {},
+    });
     this.render();
   }
 
-  pushResult(segment) {
-    const normalized = normalizeSegment(segment, { stage: "translation", live: false, pending: true });
-    const liveIndex = this.segments.findLastIndex((item) => item.live);
-    if (liveIndex >= 0) {
-      this.segments[liveIndex] = normalized;
-    } else {
-      this.segments.push(normalized);
-    }
+  applyTranscript({ utterance_id, revision, text }) {
+    const segment = this.segments.find((item) => item.id === utterance_id);
+    if (!segment) return;
+    if (revision <= segment.revision) return;
+
+    segment.revision = revision;
+    segment.original = text;
     this.render();
   }
 
-  pushTranslation(segment) {
-    const normalized = normalizeSegment(segment, { stage: "done", live: false, pending: false });
-    const pendingIndex = this.segments.findLastIndex((item) => item.pending && originalsMatch(item.original, segment.original));
-    if (pendingIndex >= 0) {
-      this.segments[pendingIndex] = { ...this.segments[pendingIndex], ...normalized };
-    } else {
-      this.segments.push(normalized);
-    }
+  applyTranslation({ utterance_id, revision, text, engine }) {
+    const segment = this.segments.find((item) => item.id === utterance_id);
+    if (!segment) return;
+    if (revision <= segment.translation_revision) return;
+
+    segment.translation_revision = revision;
+    segment.translation = text;
+    segment.engineTag = engine === "gateway" ? "Gateway" : "Local";
+    segment.pending = false;
+    this.render();
+  }
+
+  applyUtteranceFinalized({ utterance_id }) {
+    const segment = this.segments.find((item) => item.id === utterance_id);
+    if (!segment) return;
+
+    segment.finalized = true;
+    segment.live = false;
     this.render();
   }
 
@@ -73,16 +100,38 @@ export class TranscriptUI {
     this.clear();
     if (state === "recording") {
       this.setRunning(true);
-      this.pushPartial({
-        time: "10:43",
-        speaker: "Sato",
-        original: "リリース前にAPI仕様をもう一度確認したいです…",
+      const utteranceId = "u_seed_recording";
+      this.applyUtteranceStarted({
+        utterance_id: utteranceId,
+        started_at_ms: Date.now(),
+      });
+      this.applyTranscript({
+        utterance_id: utteranceId,
+        revision: 1,
+        text: "リリース前にAPI仕様をもう一度確認したいです…",
       });
       this.setPhase("transcribing", "Both · Capturing → Transcribing");
     }
     if (state === "active") {
       this.setRunning(true);
-      designSegments().forEach((segment) => this.pushTranslation(segment));
+      designSegments().forEach((segment, index) => {
+        const utteranceId = `u_seed_${index}`;
+        this.applyUtteranceStarted({
+          utterance_id: utteranceId,
+          started_at_ms: Date.now(),
+        });
+        this.applyTranscript({
+          utterance_id: utteranceId,
+          revision: 1,
+          text: segment.original,
+        });
+        this.applyTranslation({
+          utterance_id: utteranceId,
+          revision: 1,
+          text: segment.translation,
+          engine: "gateway",
+        });
+      });
       this.setPhase("translating", "Both · Transcribing → Translating");
     }
   }
@@ -98,7 +147,7 @@ export class TranscriptUI {
 
   render() {
     const latest = this.segments.at(-1);
-    const visible = this.segments.slice(-this.maxSegments).reverse();
+    const visible = this.segments.slice(-this.maxSegments);
     const fallbackActive = latest?.engineTag === "Local" || Boolean(latest?.fallback);
     const latestText = latest?.translation || latest?.original || "";
     this.root.dataset.latest = latestText;
@@ -213,29 +262,6 @@ function iconGlyph(icon) {
   }[icon] ?? icon;
 }
 
-function normalizeSegment(segment, fallback) {
-  return {
-    id: segment.id ?? crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
-    time: segment.time ?? new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    engineTag: segment.engineTag ?? engineLabel(segment.engine),
-    fallback: segment.fallback ?? (segment.engine && segment.engine !== "gateway" ? "Gateway timeout → Local" : null),
-    speaker: segment.speaker ?? "Unknown",
-    original: segment.original ?? "",
-    translation: segment.translation ?? "",
-    timing: segment.timing ?? {},
-    ...fallback,
-  };
-}
-
-function engineLabel(engine) {
-  if (!engine) return "Gateway";
-  return engine === "gateway" ? "Gateway" : "Local";
-}
-
-function originalsMatch(a = "", b = "") {
-  return a && b && (a === b || a.includes(b) || b.includes(a));
-}
-
 function compactState(phase) {
   if (phase === "idle") return "Ready";
   if (phase === "listening") return "Listening";
@@ -245,6 +271,7 @@ function compactState(phase) {
 
 function footerLabel(visible, total, phase) {
   if (!total) return phase === "idle" ? "No segments yet" : "Waiting for first segment";
+  if (visible === total) return `${total} segment${total === 1 ? "" : "s"}`;
   return `Showing latest ${visible} of ${total} segments`;
 }
 

@@ -36,8 +36,10 @@ class GemmaLocal:
         started = time.perf_counter()
         output = self.llm.create_chat_completion(
             messages=build_messages(text, ctx),
-            temperature=0.2,
-            max_tokens=512,
+            temperature=0.0,
+            top_p=0.9,
+            max_tokens=192,
+            stop=["\nJA:", "JA:", "\n\n", "Here are", "**Note", "Breakdown", "## "],
         )
         content = output["choices"][0]["message"]["content"].strip()
         return GemmaResult(

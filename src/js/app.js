@@ -63,35 +63,31 @@ overlayRoot.addEventListener("click", async (event) => {
 
 pipeline.addEventListener("ready", () => setState("preflight"));
 pipeline.addEventListener("status", (event) => ui.setStatus(event.detail.message ?? currentState));
-pipeline.addEventListener("partial", (event) => {
-  ui.pushPartial({
-    original: event.detail.original,
-    speaker: event.detail.speaker ?? "Unknown",
-    timing: event.detail.timing,
+pipeline.addEventListener("utterance_started", (event) => {
+  ui.applyUtteranceStarted({
+    utterance_id: event.detail.utterance_id,
+    started_at_ms: event.detail.started_at_ms,
   });
   setState("transcribing");
 });
-pipeline.addEventListener("result", (event) => {
-  ui.pushResult({
-    original: event.detail.original,
-    speaker: event.detail.speaker ?? "Unknown",
-    timing: event.detail.timing,
+pipeline.addEventListener("transcript_updated", (event) => {
+  ui.applyTranscript({
+    utterance_id: event.detail.utterance_id,
+    revision: event.detail.revision,
+    text: event.detail.text,
   });
-  setState("translating");
 });
-pipeline.addEventListener("translated", (event) => {
-  const { original, translation, engine, timing } = event.detail;
-  const local = engine !== "gateway";
-  ui.pushTranslation({
-    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    engineTag: local ? "Local" : "Gateway",
-    fallback: local ? "Gateway timeout → Local" : null,
-    speaker: "Unknown",
-    original,
-    translation,
-    timing,
+pipeline.addEventListener("translation_updated", (event) => {
+  ui.applyTranslation({
+    utterance_id: event.detail.utterance_id,
+    revision: event.detail.revision,
+    text: event.detail.text,
+    engine: event.detail.engine,
   });
-  setState(local ? "fallback" : "translating");
+  setState(event.detail.engine === "gateway" ? "translating" : "fallback");
+});
+pipeline.addEventListener("utterance_finalized", (event) => {
+  ui.applyUtteranceFinalized({ utterance_id: event.detail.utterance_id });
 });
 pipeline.addEventListener("error", (event) => {
   ui.setStatus(`Error: ${event.detail.message}`);
@@ -99,6 +95,8 @@ pipeline.addEventListener("error", (event) => {
 
 async function start() {
   if (currentState !== "idle") return;
+  await settings.load();
+  ui.applySettings(settings.settings);
   startedAt = new Date();
   ui.clear();
   setState("preflight");

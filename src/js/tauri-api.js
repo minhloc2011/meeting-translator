@@ -37,7 +37,7 @@ async function mockInvoke(command, args) {
       },
       display: {
         font_size_px: 19,
-        max_visible_segments: 3,
+        max_visible_segments: 0,
         show_original: true,
         compact_mode: false,
         always_on_top: true,
