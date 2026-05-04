@@ -103,12 +103,24 @@ def test_case_b_exact_overlap_appends_tail():
 
 
 def test_case_c_tail_extension_when_new_starts_with_tail_prefix():
+    # "X" (1 char) < MIN_OVERLAP_CHARS=3, so exact_overlap won't fire; tail_extension should.
+    state = DedupeState()
+    state.confirmed_prefix = "リリース前に"
+    state.mutable_tail = "X"
+    state.previous_merged_text = "リリース前にX"
+    result = merge_overlap_decode(state, "X仕様をもう一度", stride_ms=1500)
+    assert result.case == "tail_extension"
+    assert result.merged_text == "リリース前にX仕様をもう一度"
+
+
+def test_case_c_short_overlap_promoted_to_exact_overlap():
+    # "API" (3 chars) == MIN_OVERLAP_CHARS, so it becomes exact_overlap, not tail_extension.
     state = DedupeState()
     state.confirmed_prefix = "リリース前に"
     state.mutable_tail = "API"
     state.previous_merged_text = "リリース前にAPI"
     result = merge_overlap_decode(state, "API仕様をもう一度", stride_ms=1500)
-    assert result.case == "tail_extension"
+    assert result.case == "exact_overlap"
     assert result.merged_text == "リリース前にAPI仕様をもう一度"
 
 
@@ -124,12 +136,26 @@ def test_case_d_no_overlap_with_acoustic_boundary_signals_new():
     assert result.case == "no_overlap_boundary"
 
 
-def test_case_d_no_overlap_without_boundary_keeps_current():
+def test_case_d_no_overlap_appends_genuinely_new_content():
+    # Content with no overlap and genuinely different text should be appended.
     state = DedupeState()
     merge_overlap_decode(state, "リリース前にAPI仕様を確認したいです。", stride_ms=1500)
     result = merge_overlap_decode(
         state,
         "ありがとうございました。",
+        stride_ms=1500,
+        acoustic_boundary=False,
+    )
+    assert result.case == "no_overlap_appended"
+
+
+def test_case_d_no_overlap_kept_when_asr_variant_already_captured():
+    # An ASR variant already approximately in the tail should be suppressed.
+    state = DedupeState()
+    merge_overlap_decode(state, "バイトサイズジャパニーズのレイラです", stride_ms=1500)
+    result = merge_overlap_decode(
+        state,
+        "バイトサイズジャムのレイラです",  # "ジャム" ≈ "ジャパニーズ" variant
         stride_ms=1500,
         acoustic_boundary=False,
     )

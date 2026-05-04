@@ -74,6 +74,75 @@ def longest_suffix_prefix_fuzzy(
     return 0
 
 
+def _approx_in_tail(new_prefix: str, text: str, *, max_norm_lev: float = 0.25) -> bool:
+    """Return True if new_prefix is approximately already captured in the tail of text.
+
+    Uses exact substring check first; falls back to sliding fuzzy window so that
+    ASR kanji/kana variants (e.g. 子ども vs 子供) that share most characters are
+    recognised as already-captured content.
+
+    When the two strings have different lengths (e.g. ジャム 3 chars vs ジャパニーズ
+    7 chars inside otherwise identical text), equal-length window comparison gives a
+    misleadingly high edit distance.  A full-tail Levenshtein comparison is added as a
+    fallback so that insertions/deletions between ASR variants are handled correctly.
+    """
+    k = len(new_prefix)
+    if k < 3:
+        return new_prefix in text
+    if new_prefix in text:
+        return True
+    # Slide a window of length k over the last (k + 10) chars of text.
+    tail = text[-(k + 10):]
+    for i in range(len(tail) - k + 1):
+        if levenshtein_normalized(tail[i : i + k], new_prefix) <= max_norm_lev:
+            return True
+    # Full-tail comparison handles length-variant forms (e.g. "ジャム" vs "ジャパニーズ").
+    if levenshtein_normalized(tail, new_prefix) <= max_norm_lev:
+        return True
+    return False
+
+
+def dedup_adjacent_phrases(text: str, min_len: int = 2, max_gap: int = 10) -> str:
+    """Remove exact phrases that appear twice within a short proximity window.
+
+    Greedy left-to-right: for each position, tries the longest phrase first so
+    that longer repeats are eliminated before shorter sub-phrases.  Loops until
+    no more repeats are found.
+
+    Examples:
+        人柄人柄人柄っていうのは → 人柄っていうのは
+        元気ですか?元気ですか  → 元気ですか?
+    """
+    if len(text) < min_len * 2:
+        return text
+
+    changed = True
+    while changed:
+        changed = False
+        i = 0
+        while i < len(text):
+            removed = False
+            max_phrase = min(40, (len(text) - i) // 2 + max_gap)
+            for length in range(max_phrase, min_len - 1, -1):
+                if i + length > len(text):
+                    continue
+                phrase = text[i : i + length]
+                window_start = i + length
+                effective_gap = min(max_gap, max(1, length // 2))
+                window_end = min(len(text), window_start + length + effective_gap)
+                window = text[window_start:window_end]
+                idx = window.find(phrase)
+                if idx >= 0:
+                    remove_at = window_start + idx
+                    text = text[:remove_at] + text[remove_at + length :]
+                    changed = True
+                    removed = True
+                    break
+            if not removed:
+                i += 1
+    return text
+
+
 @dataclass
 class DedupeState:
     confirmed_prefix: str = ""
@@ -94,6 +163,7 @@ class MergeResult:
         "tail_extension",
         "no_overlap_kept",
         "no_overlap_boundary",
+        "no_overlap_appended",
     ]
     confirmed_prefix: str = ""
     mutable_tail: str = ""
@@ -152,6 +222,7 @@ def merge_overlap_decode(
 
     if overlap >= MIN_OVERLAP_CHARS:
         merged = current_text + new_text[overlap:]
+        merged = dedup_adjacent_phrases(merged)
         state.mutable_tail = merged[len(state.confirmed_prefix) :]
         state.low_confidence_count = 0
         return MergeResult(
@@ -184,11 +255,13 @@ def merge_overlap_decode(
 
     state.low_confidence_count += 1
 
-    # If new_text contains content not present in current_text at all,
-    # it is genuinely new — append it rather than silently discarding.
+    # Append only if the start of new_text is NOT approximately already captured.
+    # _approx_in_tail uses fuzzy matching to detect ASR kanji/kana variants so
+    # that e.g. "ジャム" vs "ジャパニーズ" sharing a long common prefix are treated
+    # as the same content and the duplicate is suppressed.
     check_new = new_text[:20]
-    if check_new and check_new not in current_text:
-        merged = current_text + new_text
+    if check_new and not _approx_in_tail(check_new, current_text):
+        merged = dedup_adjacent_phrases(current_text + new_text)
         state.mutable_tail = merged[len(state.confirmed_prefix) :]
         state.low_confidence_count = 0
         return MergeResult(

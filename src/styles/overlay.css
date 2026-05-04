@@ -64,6 +64,10 @@ button {
   gap: 10px;
 }
 
+.overlay-head {
+  gap: 8px;
+}
+
 .brand-dot {
   width: 10px;
   height: 10px;
@@ -124,6 +128,10 @@ button {
   gap: 6px;
 }
 
+.footer-btn {
+  padding: 0 10px;
+}
+
 .stop-btn {
   border-color: rgba(253, 186, 116, 0.4);
   background: rgba(249, 115, 22, 0.15);
@@ -140,6 +148,16 @@ button {
   padding: 0 8px;
 }
 
+.settings-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.settings-btn .icon {
+  min-width: 18px;
+  font-size: 18px;
+}
+
 .restore-btn,
 .compact-line {
   display: none;
@@ -149,7 +167,6 @@ button {
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: 12px;
 }
 
 .segments {
@@ -162,23 +179,27 @@ button {
   border: 1px solid var(--mt-dark-line);
   border-radius: 8px;
   background: rgba(15, 23, 42, 0.8);
+  scrollbar-width: thin;
+  scrollbar-color: #5eead4 rgba(255, 255, 255, 0.14);
 }
 
-.scrollbar {
-  width: 8px;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  padding-top: 8px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+.segments::-webkit-scrollbar {
+  width: 10px;
 }
 
-.scrollbar span {
-  width: 4px;
-  height: 74px;
-  border-radius: 2px;
-  background: #5eead4;
+.segments::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+
+.segments::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #5eead4 0%, #14b8a6 100%);
+  border-radius: 999px;
+  border: 2px solid rgba(15, 23, 42, 0.8);
+}
+
+.segments::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #99f6e4 0%, #2dd4bf 100%);
 }
 
 .segments li + li {

@@ -1,14 +1,12 @@
 import { invoke, createChannel } from "./tauri-api.js";
 import { TranscriptUI } from "./ui.js";
 import { LocalPipelineClient } from "./local-pipeline-client.js";
-import { OverlayModes } from "./overlay-modes.js";
 import { SettingsPanel } from "./settings.js";
 
 const overlayRoot = document.getElementById("overlay-root");
 const settingsRoot = document.getElementById("settings-root");
 
 const ui = new TranscriptUI(overlayRoot);
-const modes = new OverlayModes(overlayRoot);
 const settings = new SettingsPanel(settingsRoot);
 const pipeline = new LocalPipelineClient();
 
@@ -35,16 +33,9 @@ if (!isSettingsWindow) {
 
 setState("idle");
 
-if (params.get("mode") === "compact") {
-  modes.setMode("compact");
-}
 if (previewState) {
   ui.seedDesignState(previewState);
 }
-
-modes.bind((mode) => {
-  settings.settings.display.compact_mode = mode === "compact";
-});
 
 settings.addEventListener("settingschange", (event) => {
   ui.applySettings(event.detail);
@@ -56,8 +47,8 @@ overlayRoot.addEventListener("click", async (event) => {
   if (action === "settings") await invoke("open_settings_window");
   if (action === "start") await start();
   if (action === "stop") await stop();
-  if (action === "copy") await copyTranscript();
-  if (action === "files") await invoke("open_transcript_folder");
+  if (action === "copy-transcripts") await copyTranscript();
+  if (action === "open-files") await invoke("open_transcript_folder");
   if (action === "toggle-original") ui.toggleOriginal(!ui.showOriginal);
 });
 

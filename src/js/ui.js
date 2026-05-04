@@ -7,6 +7,8 @@ export class TranscriptUI {
     this.status = "Ready";
     this.running = false;
     this.phase = "idle";
+    this.followLatest = true;
+    this.pendingScrollFrame = null;
     this.render();
   }
 
@@ -35,6 +37,7 @@ export class TranscriptUI {
 
   clear() {
     this.segments = [];
+    this.followLatest = true;
     this.render();
   }
 
@@ -146,9 +149,9 @@ export class TranscriptUI {
   }
 
   render() {
+    const previousScroll = this.captureScrollState();
     const latest = this.segments.at(-1);
     const visible = this.segments.slice(-this.maxSegments);
-    const fallbackActive = latest?.engineTag === "Local" || Boolean(latest?.fallback);
     const latestText = latest?.translation || latest?.original || "";
     this.root.dataset.latest = latestText;
     this.root.dataset.phase = this.phase;
@@ -161,33 +164,59 @@ export class TranscriptUI {
           <span class="status-pill">${escapeHtml(this.status)}</span>
           <div class="head-spacer"></div>
           ${this.running ? renderButton("stop", "square", "Stop", "stop-btn") : renderButton("start", "play", "Start", "start-btn")}
-          ${renderIconButton("copy", "copy", "Copy")}
-          ${renderIconButton("files", "folder-open", "Files")}
-          ${renderIconButton("pin", "pin", "Pin")}
-          ${renderIconButton("settings", "settings", "Settings")}
           <button data-action="toggle-original" class="text-btn" aria-pressed="${this.showOriginal}"><span class="icon">${iconGlyph("eye")}</span><span>Original</span></button>
-          <button data-action="compact" class="text-btn"><span class="icon">${iconGlyph("minimize-2")}</span><span>Compact</span></button>
-          ${renderIconButton("restore", "maximize-2", "Restore", "restore-btn")}
+          ${renderIconButton("settings", "settings", "Settings", "settings-btn")}
         </header>
-        <div class="compact-line">
-          <span class="mini-dot"></span>
-          <span class="mini-title">JA → VI</span>
-          <span class="mini-state">${fallbackActive ? "Local fallback · 2.8s" : compactState(this.phase)}</span>
-          <span class="mini-spacer"></span>
-          <span class="icon mini-icon">${iconGlyph("audio-lines")}</span>
-          <span class="icon mini-icon">${iconGlyph("pin")}</span>
-          ${fallbackActive ? `<span class="fallback-chip"><span></span>Fallback</span>` : ""}
-        </div>
         ${visible.length ? renderSegments(visible, this.showOriginal) : renderEmptyState(this.phase)}
         <footer class="overlay-footer">
           <span>${footerLabel(visible.length, this.segments.length, this.phase)}</span>
           <span class="footer-spacer"></span>
           <strong>Auto-save transcript</strong>
-          ${renderButton("copy", "copy", "Copy", "footer-btn")}
-          ${renderButton("files", "folder-open", "Files", "footer-btn")}
+          ${renderButton("copy-transcripts", "copy-transcripts", "Copy Transcripts", "footer-btn")}
+          ${renderButton("open-files", "open-files", "Open Files", "footer-btn")}
         </footer>
       </section>
     `;
+
+    this.bindScrollTracking();
+    this.restoreScrollState(previousScroll);
+  }
+
+  captureScrollState() {
+    const container = this.root.querySelector(".segments");
+    if (!container) return null;
+    return {
+      top: container.scrollTop,
+      atBottom: isNearBottom(container),
+    };
+  }
+
+  bindScrollTracking() {
+    const container = this.root.querySelector(".segments");
+    if (!container) return;
+
+    container.addEventListener("scroll", () => {
+      this.followLatest = isNearBottom(container);
+    });
+  }
+
+  restoreScrollState(previousScroll) {
+    const container = this.root.querySelector(".segments");
+    if (!container) return;
+
+    const shouldFollowLatest = this.followLatest || previousScroll?.atBottom;
+    if (this.pendingScrollFrame !== null) {
+      cancelAnimationFrame(this.pendingScrollFrame);
+    }
+
+    this.pendingScrollFrame = requestAnimationFrame(() => {
+      if (shouldFollowLatest) {
+        container.scrollTop = container.scrollHeight;
+      } else if (previousScroll) {
+        container.scrollTop = previousScroll.top;
+      }
+      this.pendingScrollFrame = null;
+    });
   }
 }
 
@@ -197,7 +226,6 @@ function renderSegments(rows, showOriginal) {
       <ul class="segments">
         ${rows.map((segment) => renderSegment(segment, showOriginal)).join("")}
       </ul>
-      <div class="scrollbar" aria-hidden="true"><span></span></div>
     </div>
   `;
 }
@@ -251,28 +279,21 @@ function iconGlyph(icon) {
   return {
     play: "▶",
     square: "■",
-    copy: "⧉",
-    "folder-open": "▣",
-    pin: "⌖",
+    "copy-transcripts": "⎘",
+    "open-files": "📂",
     settings: "⚙",
     eye: "◉",
-    "minimize-2": "↘",
-    "maximize-2": "↗",
-    "audio-lines": "≋",
   }[icon] ?? icon;
-}
-
-function compactState(phase) {
-  if (phase === "idle") return "Ready";
-  if (phase === "listening") return "Listening";
-  if (phase === "transcribing") return "Capturing voice";
-  return "Gateway · Translating";
 }
 
 function footerLabel(visible, total, phase) {
   if (!total) return phase === "idle" ? "No segments yet" : "Waiting for first segment";
   if (visible === total) return `${total} segment${total === 1 ? "" : "s"}`;
   return `Showing latest ${visible} of ${total} segments`;
+}
+
+function isNearBottom(container, threshold = 24) {
+  return container.scrollTop + container.clientHeight >= container.scrollHeight - threshold;
 }
 
 function designSegments() {
